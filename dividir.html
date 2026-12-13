@@ -17,7 +17,7 @@ input{display:none}
 <body>
 <main>
 <h1>Dividir vídeo</h1>
-<p>Escolha o vídeo da pasta Downloads. Ele é dividido em partes de até 300 MB, que vão direto para a pasta Downloads. Nada é enviado para a internet.</p>
+<p>Escolha o vídeo da pasta Downloads. Depois clique em cada botão de parte que aparecer. Elas vão para a pasta Downloads. Nada é enviado para a internet.</p>
 <label for="f">Escolher o vídeo</label>
 <input id="f" type="file" accept="video/*">
 <div id="st"></div>
@@ -25,20 +25,18 @@ input{display:none}
 <script>
 {
 const st=document.getElementById('st');
-document.getElementById('f').onchange=async e=>{
+document.getElementById('f').onchange=e=>{
   const file=e.target.files[0];if(!file)return;
   const size=300*1024*1024,n=Math.ceil(file.size/size);
   const base=file.name.replace(/\.[^.]+$/,'');
+  st.innerHTML='';
   for(let i=0;i<n;i++){
-    const part=file.slice(i*size,Math.min(file.size,(i+1)*size));
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(part);
-    a.download=base+'.parte'+(i+1)+'de'+n;
-    document.body.append(a);a.click();a.remove();
-    st.textContent='Parte '+(i+1)+' de '+n+' salva...';
-    await new Promise(r=>setTimeout(r,1500));
+    const b=document.createElement('button');
+    b.textContent='Baixar parte '+(i+1)+' de '+n;
+    b.style.cssText='display:block;width:100%;margin-top:12px;padding:16px;font:800 18px system-ui;border:0;border-radius:12px;background:#2a2a2a;color:#fff;cursor:pointer';
+    b.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(file.slice(i*size,Math.min(file.size,(i+1)*size)));a.download=base+'.parte'+(i+1)+'de'+n;document.body.append(a);a.click();a.remove();b.textContent='Parte '+(i+1)+' salva ✓';b.style.background='#1d6b34'};
+    st.append(b);
   }
-  st.textContent='Pronto: '+n+' partes salvas na pasta Downloads. Pode avisar o Claude.';
 };
 }
 </script>
