@@ -39,6 +39,7 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
 <section id="setup">
   <h1>Teleprompter</h1>
   <p>Cole o roteiro, ajuste e toque em Gravar. O texto rola no topo, perto da câmera.</p>
+  <label style="display:flex;flex-direction:column;gap:4px;color:var(--mute);font-size:14px;margin-bottom:10px">Roteiros prontos <select id="rot" style="min-height:44px;font-size:16px;background:#1a1a1a;color:#fff;border:1px solid #333;border-radius:10px;padding:0 10px"><option value="">Escolha um roteiro…</option></select></label>
   <textarea id="txt" aria-label="Roteiro">Cole aqui o seu roteiro.
 
 Fale olhando para a câmera, logo acima deste texto. Toque no texto para pausar e voltar a rolar.</textarea>
@@ -202,6 +203,8 @@ $('sh').onclick=async()=>{
 };
 function back(){$('stage').style.display='none';$('done').style.display='none';$('setup').style.display='block';$('time').textContent='0:00';}
 $('again').onclick=back;
+fetch('roteiros.json?'+Date.now()).then(r=>r.json()).then(l=>{for(const it of l){const o=document.createElement('option');o.value=it.f;o.textContent=it.t;$('rot').append(o)}}).catch(()=>{});
+$('rot').onchange=async()=>{const f=$('rot').value;if(!f)return;try{const t=await fetch(f+'?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.text()});$('txt').value=t;save();$('msg').style.color='#9fe8a8';$('msg').textContent='Roteiro carregado.'}catch(e){$('msg').style.color='#ffb4b4';$('msg').textContent='Não consegui carregar o roteiro. Verifique a internet.'}};
 function pad(){$('roll').style.paddingTop=Math.round($('prompt').clientHeight/2)+'px'}
 addEventListener('resize',pad);
 show();
