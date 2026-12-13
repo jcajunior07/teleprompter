@@ -43,9 +43,9 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
 
 Fale olhando para a câmera, logo acima deste texto. Toque no texto para pausar e voltar a rolar.</textarea>
   <div class="row">
-    <label>Velocidade: <b id="spdv">3x</b> <input id="spd" type="range" min="1" max="10" step="0.5" value="3"></label>
-    <label>Tamanho da letra: <b id="fsv">3x</b> <input id="fs" type="range" min="1" max="10" step="0.5" value="3"></label>
-    <label>Escurecer a tela: <b id="dimv">60%</b> <input id="dim" type="range" min="0" max="90" step="5" value="60"></label>
+    <label>Velocidade: <b id="spdv">1x</b> <input id="spd" type="range" min="1" max="10" step="0.5" value="1"></label>
+    <label>Tamanho da letra: <b id="fsv">2x</b> <input id="fs" type="range" min="1" max="10" step="0.5" value="2"></label>
+    <label>Escurecer a tela: <b id="dimv">75%</b> <input id="dim" type="range" min="0" max="90" step="5" value="75"></label>
   </div>
   <div class="row">
     <label class="chk"><input id="mir" type="checkbox"> Espelhar texto</label>
@@ -110,7 +110,8 @@ Fale olhando para a câmera, logo acima deste texto. Toque no texto para pausar 
 <script>
 {
 const $=id=>document.getElementById(id);
-const K='tp-v2';
+const K='tp-v3';
+try{const o=JSON.parse(localStorage.getItem('tp-v2')||'null');if(o&&!localStorage.getItem(K))$('txt').value=o.t;}catch(e){}
 try{const s=JSON.parse(localStorage.getItem(K)||'null');if(s){$('txt').value=s.t;$('spd').value=s.s;$('fs').value=s.f;$('mir').checked=s.m;if(s.d!=null)$('dim').value=s.d;}}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify({t:$('txt').value,s:$('spd').value,f:$('fs').value,m:$('mir').checked,d:$('dim').value}))}catch(e){}};
 const x=v=>String(+v).replace('.',',')+'x';
