@@ -153,9 +153,10 @@ $('go').onclick=async()=>{
   $('roll').textContent=$('txt').value;
   show();
   $('setup').style.display='none';$('stage').style.display='block';
+  pad();
   try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch(e){}
   y=0;last=0;run=false;cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
-  for(let n=3;n>0;n--){$('cd').textContent=n;await new Promise(r=>setTimeout(r,1000));}
+  for(let n=4;n>0;n--){$('cd').textContent=n;await new Promise(r=>setTimeout(r,1000));}
   $('cd').textContent='';
   if(stream){
     const types=['video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
@@ -200,6 +201,8 @@ $('sh').onclick=async()=>{
 };
 function back(){$('stage').style.display='none';$('done').style.display='none';$('setup').style.display='block';$('time').textContent='0:00';}
 $('again').onclick=back;
+function pad(){$('roll').style.paddingTop=Math.round($('prompt').clientHeight/2)+'px'}
+addEventListener('resize',pad);
 show();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
