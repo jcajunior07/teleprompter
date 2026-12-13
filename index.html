@@ -43,8 +43,9 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
 
 Fale olhando para a câmera, logo acima deste texto. Toque no texto para pausar e voltar a rolar.</textarea>
   <div class="row">
-    <label>Velocidade <input id="spd" type="range" min="10" max="120" value="40"></label>
-    <label>Tamanho da letra <input id="fs" type="range" min="24" max="64" value="38"></label>
+    <label>Velocidade: <b id="spdv">3x</b> <input id="spd" type="range" min="1" max="10" step="0.5" value="3"></label>
+    <label>Tamanho da letra: <b id="fsv">3x</b> <input id="fs" type="range" min="1" max="10" step="0.5" value="3"></label>
+    <label>Escurecer a tela: <b id="dimv">60%</b> <input id="dim" type="range" min="0" max="90" step="5" value="60"></label>
   </div>
   <div class="row">
     <label class="chk"><input id="mir" type="checkbox"> Espelhar texto</label>
@@ -58,24 +59,33 @@ Fale olhando para a câmera, logo acima deste texto. Toque no texto para pausar 
 <style>
 #stage{position:fixed;inset:0;display:none;background:#000}
 #stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
-#prompt{position:absolute;left:0;right:0;top:0;height:46%;overflow:hidden;background:linear-gradient(#000e 70%,#0000);padding:max(12px,env(safe-area-inset-top)) 18px 0}
+#shade{position:absolute;inset:0;background:#000;opacity:.6;pointer-events:none}
+#prompt{position:absolute;left:0;right:0;top:0;height:46%;overflow:hidden;padding:max(12px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left))}
+@media (orientation:landscape){#prompt{height:78%}#bar{padding-top:6px}}
+#roll{text-shadow:0 2px 6px #000}
+.lv{min-width:44px;text-align:center;font-weight:800}
 #roll{white-space:pre-wrap;font-weight:800;line-height:1.3;will-change:transform}
 #prompt.m #roll{transform-origin:center}
 #cd{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;pointer-events:none}
-#bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;align-items:center;padding:12px 12px max(16px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#000c)}
+#bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:12px 12px max(16px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#000c)}
 #stop{background:var(--red);min-width:120px}
 #dot{width:12px;height:12px;border-radius:50%;background:var(--red);display:none}
 #time{font-variant-numeric:tabular-nums;min-width:52px}
 </style>
 <section id="stage">
   <video id="v" playsinline muted autoplay></video>
+  <div id="shade"></div>
   <div id="prompt"><div id="roll"></div></div>
   <div id="cd"></div>
   <div id="bar">
     <span id="dot"></span><span id="time">0:00</span>
-    <button id="slow">−</button>
+    <button id="slow" aria-label="Mais devagar">−</button>
+    <span class="lv" id="spdl">3x</span>
+    <button id="fast" aria-label="Mais rápido">+</button>
     <button id="pp">Pausar</button>
-    <button id="fast">+</button>
+    <button id="fsm" aria-label="Letra menor">A−</button>
+    <span class="lv" id="fsl">3x</span>
+    <button id="fsp" aria-label="Letra maior">A+</button>
     <button id="stop">Parar</button>
   </div>
 </section>
@@ -100,10 +110,14 @@ Fale olhando para a câmera, logo acima deste texto. Toque no texto para pausar 
 <script>
 {
 const $=id=>document.getElementById(id);
-const K='tp-v1';
-try{const s=JSON.parse(localStorage.getItem(K)||'null');if(s){$('txt').value=s.t;$('spd').value=s.s;$('fs').value=s.f;$('mir').checked=s.m;}}catch(e){}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify({t:$('txt').value,s:$('spd').value,f:$('fs').value,m:$('mir').checked}))}catch(e){}};
-['txt','spd','fs','mir'].forEach(i=>$(i).addEventListener('input',save));
+const K='tp-v2';
+try{const s=JSON.parse(localStorage.getItem(K)||'null');if(s){$('txt').value=s.t;$('spd').value=s.s;$('fs').value=s.f;$('mir').checked=s.m;if(s.d!=null)$('dim').value=s.d;}}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify({t:$('txt').value,s:$('spd').value,f:$('fs').value,m:$('mir').checked,d:$('dim').value}))}catch(e){}};
+const x=v=>String(+v).replace('.',',')+'x';
+const px=()=>14+Number($('fs').value)*8;
+function show(){$('spdv').textContent=$('spdl').textContent=x($('spd').value);$('fsv').textContent=$('fsl').textContent=x($('fs').value);$('dimv').textContent=$('dim').value+'%';$('shade').style.opacity=$('dim').value/100;$('roll').style.fontSize=px()+'px';}
+['spd','fs','dim'].forEach(i=>$(i).addEventListener('input',show));
+['txt','spd','fs','mir','dim'].forEach(i=>$(i).addEventListener('input',save));
 
 let stream=null,rec=null,chunks=[],y=0,last=0,run=false,raf=0,t0=0,tick=0,blob=null;
 
@@ -120,7 +134,7 @@ $('cam').onclick=async()=>{
 };
 
 function frame(ts){
-  if(run){const dt=last?(ts-last)/1000:0;y+=dt*Number($('spd').value)*1.2;}
+  if(run){const dt=last?(ts-last)/1000:0;y+=dt*Number($('spd').value)*16;}
   last=ts;
   const r=$('roll'),max=r.scrollHeight-40;
   if(y>max)y=max;
@@ -137,7 +151,7 @@ $('go').onclick=async()=>{
     catch(e){$('msg').style.color='#ffb4b4';$('msg').textContent='A câmera não abriu: '+(e.message||e.name)+'. Desmarque "Gravar com a câmera" para usar só o texto.';return;}
   }
   $('roll').textContent=$('txt').value;
-  $('roll').style.fontSize=$('fs').value+'px';
+  show();
   $('setup').style.display='none';$('stage').style.display='block';
   try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch(e){}
   y=0;last=0;run=false;cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
@@ -157,8 +171,9 @@ $('go').onclick=async()=>{
 
 $('pp').onclick=()=>{run=!run;$('pp').textContent=run?'Pausar':'Continuar';};
 $('prompt').onclick=()=>$('pp').onclick();
-$('slow').onclick=()=>{$('spd').value=Math.max(10,$('spd').value-8);save()};
-$('fast').onclick=()=>{$('spd').value=Math.min(120,+$('spd').value+8);save()};
+const step=(id,d)=>{const e=$(id);e.value=Math.min(+e.max,Math.max(+e.min,+e.value+d));show();save()};
+$('slow').onclick=()=>step('spd',-0.5);$('fast').onclick=()=>step('spd',0.5);
+$('fsm').onclick=()=>step('fs',-0.5);$('fsp').onclick=()=>step('fs',0.5);
 
 $('stop').onclick=()=>{
   run=false;clearInterval(tick);cancelAnimationFrame(raf);
@@ -185,6 +200,7 @@ $('sh').onclick=async()=>{
 };
 function back(){$('stage').style.display='none';$('done').style.display='none';$('setup').style.display='block';$('time').textContent='0:00';}
 $('again').onclick=back;
+show();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
