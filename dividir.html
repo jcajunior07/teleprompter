@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dividir vídeo</title>
+<style>
+body{margin:0;background:#0e0e0e;color:#fff;font:18px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}
+main{max-width:560px;padding:24px}
+h1{font-size:34px;margin:0 0 8px}
+p{color:#bbb}
+label{display:block;background:#e4002b;color:#fff;font-weight:800;text-align:center;padding:18px;border-radius:12px;cursor:pointer;font-size:20px}
+input{display:none}
+#st{margin-top:18px;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Dividir vídeo</h1>
+<p>Escolha o vídeo da pasta Downloads. Ele é dividido em partes de até 300 MB, que vão direto para a pasta Downloads. Nada é enviado para a internet.</p>
+<label for="f">Escolher o vídeo</label>
+<input id="f" type="file" accept="video/*">
+<div id="st"></div>
+</main>
+<script>
+{
+const st=document.getElementById('st');
+document.getElementById('f').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const size=300*1024*1024,n=Math.ceil(file.size/size);
+  const base=file.name.replace(/\.[^.]+$/,'');
+  for(let i=0;i<n;i++){
+    const part=file.slice(i*size,Math.min(file.size,(i+1)*size));
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(part);
+    a.download=base+'.parte'+(i+1)+'de'+n;
+    document.body.append(a);a.click();a.remove();
+    st.textContent='Parte '+(i+1)+' de '+n+' salva...';
+    await new Promise(r=>setTimeout(r,1500));
+  }
+  st.textContent='Pronto: '+n+' partes salvas na pasta Downloads. Pode avisar o Claude.';
+};
+}
+</script>
+</body>
+</html>
